@@ -7,8 +7,12 @@ from fastapi.responses import JSONResponse
 
 from app.agent import chat
 from app.auth import verify_bearer_token
-from app.models import ChatRequest, ChatResponse, ErrorResponse, RemoteChatRequest
+from app.models import (
+    ChatRequest, ChatResponse, DocumentIngestRequest, DocumentIngestResponse,
+    ErrorResponse, RemoteChatRequest,
+)
 from app.netra_setup import init_netra
+from app.rag.store import ingest_document, list_documents
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
@@ -89,3 +93,23 @@ async def remote_chat(
         conversation_history=request.conversation_history,
     )
     return ChatResponse(reply=reply, session_id=session_id)
+
+
+@app.post(
+    "/api/v1/documents",
+    response_model=DocumentIngestResponse,
+    tags=["Documents"],
+)
+async def ingest_doc(
+    request: DocumentIngestRequest,
+    _token: str = Depends(verify_bearer_token),
+):
+    """Ingest a document into the RAG store. Requires bearer auth."""
+    doc_id = ingest_document(content=request.content, metadata=request.metadata)
+    return DocumentIngestResponse(doc_id=doc_id, message="Document ingested successfully")
+
+
+@app.get("/api/v1/documents", tags=["Documents"])
+async def list_docs(_token: str = Depends(verify_bearer_token)):
+    """List all documents in the RAG store. Requires bearer auth."""
+    return {"documents": list_documents()}

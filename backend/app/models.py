@@ -21,3 +21,13 @@ class ChatResponse(BaseModel):
 class ErrorResponse(BaseModel):
     error: str
     detail: Optional[str] = None
+
+
+class DocumentIngestRequest(BaseModel):
+    content: str
+    metadata: Optional[dict] = None
+
+
+class DocumentIngestResponse(BaseModel):
+    doc_id: str
+    message: str
